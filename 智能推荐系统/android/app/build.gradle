@@ -1,0 +1,69 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+android {
+    namespace 'com.newsrec.edge'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.newsrec.edge"
+        minSdk 24        // Android 7.0 (TFLite 最低要求)
+        targetSdk 34     // Android 14
+        versionCode 1
+        versionName "1.0"
+
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+
+        // 防止 TFLite 模型在打包时被压缩 (必须配置)
+        aaptOptions {
+            noCompress "tflite"
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    kotlinOptions {
+        jvmTarget = '1.8'
+    }
+
+    buildFeatures {
+        viewBinding true
+    }
+}
+
+dependencies {
+    // AndroidX 基础库
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'androidx.core:core-ktx:1.12.0'
+    implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
+    implementation 'androidx.cardview:cardview:1.0.0'
+    implementation 'com.google.android.material:material:1.11.0'
+
+    // ===== TFLite 核心依赖 =====
+    // TFLite 推理引擎
+    implementation 'org.tensorflow:tensorflow-lite:2.13.0'
+
+    // TFLite Support 库 (提供便捷的 Tensor 处理工具)
+    implementation 'org.tensorflow:tensorflow-lite-support:0.4.4'
+
+    // TFLite GPU Delegate (OpenGL ES 加速)
+    implementation 'org.tensorflow:tensorflow-lite-gpu:2.13.0'
+
+    // TFLite NNAPI Delegate 已包含在核心库中，无需额外依赖
+    // NNAPI 需要 Android 8.1 (API 27) 以上
+
+    // 协程 (后台线程推理)
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
+}

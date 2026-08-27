@@ -1,0 +1,3 @@
+# 将此文件复制为 local.properties 并修改路径
+# SDK 路径指向你的 Android SDK 安装目录
+sdk.dir=D:\\Android\\Sdk

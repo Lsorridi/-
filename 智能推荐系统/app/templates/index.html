@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能新闻推荐系统 Demo</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        .header {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        .header h1 { color: #333; font-size: 28px; margin-bottom: 8px; }
+        .header p { color: #888; font-size: 14px; }
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+        .card h3 { color: #444; margin-bottom: 12px; font-size: 16px; }
+        .input-group {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .input-group input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(102,126,234,0.4); }
+        .rec-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            transition: background 0.2s;
+        }
+        .rec-item:hover { background: #e8ecf1; }
+        .rank {
+            width: 32px; height: 32px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 14px;
+            margin-right: 16px;
+            flex-shrink: 0;
+        }
+        .rec-info { flex: 1; }
+        .rec-title { font-weight: 600; color: #333; margin-bottom: 4px; }
+        .rec-meta { font-size: 13px; color: #888; }
+        .rec-score {
+            font-weight: bold;
+            color: #667eea;
+            font-size: 14px;
+        }
+        .tag {
+            display: inline-block;
+            padding: 3px 10px;
+            background: #e8eaf6;
+            color: #5c6bc0;
+            border-radius: 12px;
+            font-size: 12px;
+            margin-right: 6px;
+        }
+        .loading { text-align: center; padding: 40px; color: #888; }
+        .error { color: #e74c3c; padding: 12px; background: #fdeaea; border-radius: 8px; }
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+        .metric-box {
+            text-align: center;
+            padding: 16px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        .metric-value { font-size: 28px; font-weight: bold; color: #667eea; }
+        .metric-label { font-size: 13px; color: #888; margin-top: 4px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>📰 智能新闻推荐系统</h1>
+        <p>基于协同过滤 & 深度学习的混合推荐引擎</p>
+    </div>
+
+    <!-- 搜索 -->
+    <div class="card">
+        <h3>🔍 为用户推荐</h3>
+        <div class="input-group">
+            <input type="number" id="userIdInput" placeholder="输入用户ID (0-999)" min="0" max="999" value="42">
+            <button class="btn btn-primary" onclick="getRecommendations()">获取推荐</button>
+        </div>
+        <div id="recResults"></div>
+    </div>
+
+    <!-- 历史 -->
+    <div class="card">
+        <h3>📜 用户浏览历史</h3>
+        <div id="historyResults">
+            <p style="color:#888">点击"获取推荐"后自动加载</p>
+        </div>
+    </div>
+
+    <!-- 评估 -->
+    <div class="card">
+        <h3>📊 模型性能指标</h3>
+        <div class="metrics-grid">
+            <div class="metric-box">
+                <div class="metric-value" id="metric-hr">--</div>
+                <div class="metric-label">Hit Rate @10</div>
+            </div>
+            <div class="metric-box">
+                <div class="metric-value" id="metric-ndcg">--</div>
+                <div class="metric-label">NDCG @10</div>
+            </div>
+            <div class="metric-box">
+                <div class="metric-value" id="metric-mrr">--</div>
+                <div class="metric-label">MRR @10</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function getRecommendations() {
+        const userId = document.getElementById('userIdInput').value;
+        const recDiv = document.getElementById('recResults');
+        const histDiv = document.getElementById('historyResults');
+
+        recDiv.innerHTML = '<div class="loading">⏳ 正在生成推荐...</div>';
+
+        try {
+            // 获取推荐
+            const recResp = await fetch(`/api/recommend/${userId}?n=10`);
+            const recData = await recResp.json();
+
+            if (recData.error) {
+                recDiv.innerHTML = `<div class="error">${recData.error}</div>`;
+                return;
+            }
+
+            let recHTML = '';
+            recData.recommendations.forEach(item => {
+                recHTML += `
+                    <div class="rec-item">
+                        <div class="rank">${item.rank}</div>
+                        <div class="rec-info">
+                            <div class="rec-title">新闻 #${item.item_id} <span class="tag">${item.category}</span></div>
+                            <div class="rec-meta">推荐分数: ${item.score}</div>
+                        </div>
+                        <div class="rec-score">${item.score.toFixed(3)}</div>
+                    </div>`;
+            });
+            recDiv.innerHTML = recHTML;
+
+            // 获取历史
+            const histResp = await fetch(`/api/user/${userId}/history`);
+            const histData = await histResp.json();
+
+            if (histData.error) {
+                histDiv.innerHTML = `<div class="error">${histData.error}</div>`;
+            } else {
+                let histHTML = `<p style="color:#666;margin-bottom:12px;">总计 ${histData.history_count} 条交互记录，最近浏览：</p>`;
+                histData.recent_history.forEach(h => {
+                    histHTML += `<div class="rec-item">
+                        <div class="rank" style="background:#95a5a6;">📄</div>
+                        <div class="rec-info">
+                            <div class="rec-title">新闻 #${h.item_id} <span class="tag">${h.category}</span></div>
+                            <div class="rec-meta">${h.time}</div>
+                        </div>
+                    </div>`;
+                });
+                histDiv.innerHTML = histHTML;
+            }
+
+            // 获取指标
+            const evalResp = await fetch('/api/evaluate');
+            const evalData = await evalResp.json();
+            document.getElementById('metric-hr').textContent = (evalData['HR@10'] || 0).toFixed(3);
+            document.getElementById('metric-ndcg').textContent = (evalData['NDCG@10'] || 0).toFixed(3);
+            document.getElementById('metric-mrr').textContent = (evalData['MRR@10'] || 0).toFixed(3);
+
+        } catch (err) {
+            recDiv.innerHTML = `<div class="error">请求失败: ${err.message}</div>`;
+        }
+    }
+
+    // 页面加载时自动获取
+    window.onload = () => getRecommendations();
+</script>
+</body>
+</html>

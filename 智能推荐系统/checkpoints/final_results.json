@@ -1,0 +1,32 @@
+{
+  "UserCF": {
+    "HR@10": 0.984,
+    "NDCG@10": 0.4075,
+    "MRR@10": 0.6545,
+    "train_time": 8.1
+  },
+  "ItemCF": {
+    "HR@10": 0.941,
+    "NDCG@10": 0.3586,
+    "MRR@10": 0.6173,
+    "train_time": 1.5
+  },
+  "LFM-BPR": {
+    "HR@10": 0.692,
+    "NDCG@10": 0.2,
+    "MRR@10": 0.3834,
+    "train_time": 15.3
+  },
+  "ContentBased": {
+    "HR@10": 0.879,
+    "NDCG@10": 0.2719,
+    "MRR@10": 0.5136,
+    "train_time": 1.2
+  },
+  "Ensemble(Cat+CF)": {
+    "HR@10": 0.99,
+    "NDCG@10": 0.4418,
+    "MRR@10": 0.6785,
+    "train_time": 4.4
+  }
+}
